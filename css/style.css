@@ -1557,10 +1557,6 @@ code {
   border-color: var(--danger);
 }
 
-.io-tile-subtle {
-  grid-column: 1 / -1;
-}
-
 /* Toast */
 .toast {
   position: fixed;

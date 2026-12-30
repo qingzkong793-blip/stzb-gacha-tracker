@@ -1318,7 +1318,6 @@
 
   el.btnClearRecords.addEventListener('click', () => {
     if (!state.records.length) {
-      closeModal('ioModal');
       showToast('当前已经是空白记录了');
       return;
     }
@@ -1331,7 +1330,6 @@
     state.nextSeq = 1;
     saveState();
     renderAll();
-    closeModal('ioModal');
     showToast(`已清空 ${prevRecords.length} 条记录，当前为空白账本`, () => {
       state.records = prevRecords;
       state.nextSeq = prevNextSeq;
