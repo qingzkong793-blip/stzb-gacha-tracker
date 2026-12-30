@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" sizes="180x180" href="assets/icon-180.png" />
   <title>率土抽卡保底记录 · 四阵营大小保底速查与统计</title>
   <meta name="description" content="《率土之滨》抽卡记录与大小保底自动判定工具，内置群雄/蜀汉/魏晋/东吴 132 位武将图鉴，支持自然语言录入、同名消歧、备忘录批量导入与 Excel CSV/JSON 导出。" />
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css?v=20261230" />
 </head>
 <body>
   <div class="app-shell">
@@ -389,14 +389,31 @@
     </div>
   </div>
 
+  <!-- ========== 弹窗：通用确认框（替代原生 confirm，兼容各类内置浏览器/微信WebView） ========== -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal-box modal-sm">
+      <div class="modal-head">
+        <h3 id="confirmModalTitle">请确认</h3>
+        <button class="icon-btn" type="button" data-close-modal="confirmModal" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmModalMessage" class="confirm-message"></p>
+        <div class="modal-foot confirm-foot">
+          <button id="btnConfirmCancel" class="btn btn-ghost" type="button">取消</button>
+          <button id="btnConfirmOk" class="btn btn-danger" type="button">确认</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast 提示条 -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite">
     <span id="toastText"></span>
     <button id="toastUndoBtn" class="toast-undo hidden" type="button">撤销</button>
   </div>
 
-  <script src="js/data.js"></script>
-  <script src="js/parser.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/data.js?v=20261230"></script>
+  <script src="js/parser.js?v=20261230"></script>
+  <script src="js/app.js?v=20261230"></script>
 </body>
 </html>

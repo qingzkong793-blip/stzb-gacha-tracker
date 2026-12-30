@@ -209,6 +209,16 @@ code {
   background: var(--big-bg);
 }
 
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+  border-color: var(--danger);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #f2827f;
+}
+
 .btn-danger-outline {
   background: transparent;
   color: var(--danger);
@@ -1399,8 +1409,23 @@ code {
   overflow: hidden;
 }
 
+.modal-sm {
+  max-width: 380px;
+}
+
 .modal-lg {
   max-width: 680px;
+}
+
+.confirm-message {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-main);
+}
+
+.confirm-foot {
+  justify-content: flex-end;
 }
 
 .modal-head {

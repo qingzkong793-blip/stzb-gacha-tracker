@@ -208,6 +208,12 @@
     btnClearRecords: document.getElementById('btnClearRecords'),
     btnResetAllData: document.getElementById('btnResetAllData'),
 
+    confirmModal: document.getElementById('confirmModal'),
+    confirmModalTitle: document.getElementById('confirmModalTitle'),
+    confirmModalMessage: document.getElementById('confirmModalMessage'),
+    btnConfirmCancel: document.getElementById('btnConfirmCancel'),
+    btnConfirmOk: document.getElementById('btnConfirmOk'),
+
     toast: document.getElementById('toast'),
     toastText: document.getElementById('toastText'),
     toastUndoBtn: document.getElementById('toastUndoBtn'),
@@ -977,29 +983,61 @@
     }
 
     if (replaceAll) {
-      if (!confirm(`确定要用这 ${recordsToAdd.length} 条记录覆盖现有的 ${state.records.length} 条记录吗？建议先导出 JSON 备份。`)) {
-        return;
-      }
-      state.records = recordsToAdd;
-      state.nextSeq = recordsToAdd.length + 1;
-    } else {
-      const baseSeq = state.nextSeq;
-      recordsToAdd.forEach((r, i) => {
-        r.seq = baseSeq + i;
-        state.records.push(r);
+      openConfirmDialog({
+        title: '覆盖全部记录',
+        message: `确定要用这 ${recordsToAdd.length} 条记录覆盖现有的 ${state.records.length} 条记录吗？建议先导出 JSON 备份。`,
+        confirmText: '确认覆盖',
+        danger: true,
+        onConfirm: () => {
+          state.records = recordsToAdd;
+          state.nextSeq = recordsToAdd.length + 1;
+          saveState();
+          renderAll();
+          switchTab('records');
+          showToast(`已覆盖导入 ${recordsToAdd.length} 条记录`);
+        },
       });
-      state.nextSeq = baseSeq + recordsToAdd.length;
+      return;
     }
+    const baseSeq = state.nextSeq;
+    recordsToAdd.forEach((r, i) => {
+      r.seq = baseSeq + i;
+      state.records.push(r);
+    });
+    state.nextSeq = baseSeq + recordsToAdd.length;
 
     saveState();
     renderAll();
     switchTab('records');
-    showToast(`${replaceAll ? '已覆盖导入' : '已追加导入'} ${recordsToAdd.length} 条记录`);
+    showToast(`已追加导入 ${recordsToAdd.length} 条记录`);
   }
 
   el.btnBatchParse.addEventListener('click', runBatchParse);
   el.btnBatchAppend.addEventListener('click', () => commitBatchImport(false));
   el.btnBatchReplace.addEventListener('click', () => commitBatchImport(true));
+
+  // ==================== 通用确认弹窗 ====================
+  let confirmCallback = null;
+  function openConfirmDialog({ title, message, confirmText, danger, onConfirm }) {
+    el.confirmModalTitle.textContent = title || '请确认';
+    el.confirmModalMessage.textContent = message || '';
+    el.btnConfirmOk.textContent = confirmText || '确认';
+    el.btnConfirmOk.className = danger ? 'btn btn-danger' : 'btn btn-primary';
+    confirmCallback = typeof onConfirm === 'function' ? onConfirm : null;
+    openModal('confirmModal');
+  }
+
+  el.btnConfirmCancel.addEventListener('click', () => {
+    confirmCallback = null;
+    closeModal('confirmModal');
+  });
+
+  el.btnConfirmOk.addEventListener('click', () => {
+    const fn = confirmCallback;
+    confirmCallback = null;
+    closeModal('confirmModal');
+    if (fn) fn();
+  });
 
   // ==================== 弹窗管理 ====================
   function openModal(id) {
@@ -1194,13 +1232,20 @@
   });
 
   el.btnResetPool.addEventListener('click', () => {
-    if (!confirm('确定恢复默认 132 位武将图鉴吗？（已录抽卡记录会保留）')) return;
-    state.heroes = clone(DEFAULT_HEROES);
-    saveState();
-    renderPoolTable();
-    renderAll();
-    refreshLivePreview();
-    showToast('已恢复默认 132 位图鉴');
+    openConfirmDialog({
+      title: '恢复默认图鉴',
+      message: '确定恢复默认 132 位武将图鉴吗？（已录抽卡记录会保留）',
+      confirmText: '确认恢复',
+      danger: false,
+      onConfirm: () => {
+        state.heroes = clone(DEFAULT_HEROES);
+        saveState();
+        renderPoolTable();
+        renderAll();
+        refreshLivePreview();
+        showToast('已恢复默认 132 位图鉴');
+      },
+    });
   });
 
   // 导入导出弹窗
@@ -1321,33 +1366,45 @@
       showToast('当前已经是空白记录了');
       return;
     }
-    if (!confirm(`确定清空全部 ${state.records.length} 条抽卡记录，初始化为空白账本吗？（132 位图鉴会保留）`)) {
-      return;
-    }
-    const prevRecords = clone(state.records);
-    const prevNextSeq = state.nextSeq;
-    state.records = [];
-    state.nextSeq = 1;
-    saveState();
-    renderAll();
-    showToast(`已清空 ${prevRecords.length} 条记录，当前为空白账本`, () => {
-      state.records = prevRecords;
-      state.nextSeq = prevNextSeq;
-      saveState();
-      renderAll();
-      showToast('已撤销清空，记录已恢复');
+    openConfirmDialog({
+      title: '初始化为空白账本',
+      message: `确定清空全部 ${state.records.length} 条抽卡记录吗？（132 位图鉴会保留，清空后也支持撤销）`,
+      confirmText: '确认清空',
+      danger: true,
+      onConfirm: () => {
+        const prevRecords = clone(state.records);
+        const prevNextSeq = state.nextSeq;
+        state.records = [];
+        state.nextSeq = 1;
+        saveState();
+        renderAll();
+        showToast(`已清空 ${prevRecords.length} 条记录，当前为空白账本`, () => {
+          state.records = prevRecords;
+          state.nextSeq = prevNextSeq;
+          saveState();
+          renderAll();
+          showToast('已撤销清空，记录已恢复');
+        });
+      },
     });
   });
 
   el.btnResetAllData.addEventListener('click', () => {
-    if (!confirm('确定清空当前改动并恢复为初始 25 条历史备忘录记录与默认 132 位图鉴吗？')) return;
-    const heroes = clone(DEFAULT_HEROES);
-    const records = buildInitialRecords(heroes);
-    state = { version: 1, heroes, records, nextSeq: records.length + 1 };
-    saveState();
-    renderAll();
-    closeModal('ioModal');
-    showToast('已恢复初始 25 条备忘录记录');
+    openConfirmDialog({
+      title: '恢复预设初始数据',
+      message: '确定清空当前改动并恢复为初始 25 条历史备忘录记录与默认 132 位图鉴吗？',
+      confirmText: '确认恢复',
+      danger: true,
+      onConfirm: () => {
+        const heroes = clone(DEFAULT_HEROES);
+        const records = buildInitialRecords(heroes);
+        state = { version: 1, heroes, records, nextSeq: records.length + 1 };
+        saveState();
+        renderAll();
+        closeModal('ioModal');
+        showToast('已恢复初始 25 条备忘录记录');
+      },
+    });
   });
 
   // ==================== 总渲染 ====================
