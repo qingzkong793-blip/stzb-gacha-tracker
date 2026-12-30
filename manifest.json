@@ -1,0 +1,22 @@
+{
+  "name": "率土抽卡保底记录",
+  "short_name": "率土抽卡",
+  "description": "《率土之滨》大小保底自动判定与两小一大预测工具",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0d121b",
+  "theme_color": "#0d121b",
+  "icons": [
+    {
+      "src": "assets/icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -2,7 +2,14 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d121b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="率土抽卡" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png" />
+  <link rel="icon" type="image/png" sizes="180x180" href="assets/icon-180.png" />
   <title>率土抽卡保底记录 · 四阵营大小保底速查与统计</title>
   <meta name="description" content="《率土之滨》抽卡记录与大小保底自动判定工具，内置群雄/蜀汉/魏晋/东吴 132 位武将图鉴，支持自然语言录入、同名消歧、备忘录批量导入与 Excel CSV/JSON 导出。" />
   <link rel="stylesheet" href="css/style.css" />
@@ -12,15 +19,15 @@
     <!-- 顶部栏 -->
     <header class="topbar">
       <div class="brand">
-        <div class="brand-emblem" aria-hidden="true">率</div>
+        <div class="brand-emblem" aria-hidden="true"><img src="assets/icon-180.png" alt="率" /></div>
         <div class="brand-text">
           <h1>率土抽卡保底记录</h1>
           <p id="poolSummaryText" class="brand-sub">内置 132 位图鉴 · 自动判定大小保底</p>
         </div>
       </div>
       <div class="topbar-actions">
-        <button id="btnOpenPool" class="btn btn-ghost" type="button">卡池管理</button>
-        <button id="btnOpenIO" class="btn btn-ghost" type="button">导入 / 导出</button>
+        <button id="btnOpenPool" class="btn btn-ghost" type="button"><span class="desk-only">卡池管理</span><span class="mob-only">卡池</span></button>
+        <button id="btnOpenIO" class="btn btn-ghost" type="button"><span class="desk-only">导入 / 导出</span><span class="mob-only">备份</span></button>
       </div>
     </header>
 
@@ -33,7 +40,7 @@
         四阵营图鉴
       </button>
       <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="batch">
-        批量导入备忘录
+        批量导入
       </button>
     </nav>
 
@@ -60,9 +67,11 @@
                 </svg>
               </button>
             </div>
-            <button id="btnSubmitQuick" class="btn btn-primary" type="button">录入记录</button>
+            <button id="btnSubmitQuick" class="btn btn-primary" type="button"><span class="desk-only">录入记录</span><span class="mob-only">录入</span></button>
+            <button id="btnToggleMeta" class="btn btn-ghost mob-only btn-more-meta" type="button" aria-expanded="false" aria-label="更多选项">选项</button>
           </div>
 
+          <div id="composerExtras" class="composer-extras">
           <div class="composer-meta">
             <label class="meta-field">
               <span class="meta-label">日期</span>
@@ -89,6 +98,7 @@
               <input id="quickNote" class="meta-control" type="text" placeholder="选填，如：免费 / 半价 / 金币" />
             </label>
           </div>
+          </div>
 
           <!-- 实时解析预览条 -->
           <div id="livePreview" class="live-preview hidden" aria-live="polite"></div>
@@ -109,22 +119,26 @@
           <!-- 左侧栏：下一次抽卡预测 + 紧凑 KPI -->
           <aside class="side-col side-left" aria-label="预测与核心统计">
             <div id="predictCard" class="card predict-card">
-              <div class="predict-head">
-                <span class="predict-title">下一次预测</span>
+              <div class="predict-main-block">
+                <div class="predict-head">
+                  <span class="predict-title">下一次预测</span>
+                </div>
+                <div id="predictResult" class="predict-result">
+                  <span class="predict-badge pity-small">小保底</span>
+                  <span class="predict-sub">连小 1 / 2</span>
+                </div>
+                <div id="predictCycle" class="predict-cycle" aria-label="两小一大周期进度">
+                  <span class="cycle-step done">小</span>
+                  <span class="cycle-arrow">→</span>
+                  <span class="cycle-step next">小</span>
+                  <span class="cycle-arrow">→</span>
+                  <span class="cycle-step big-target">大</span>
+                </div>
               </div>
-              <div id="predictResult" class="predict-result">
-                <span class="predict-badge pity-small">小保底</span>
-                <span class="predict-sub">连小 1 / 2</span>
+              <div class="predict-side-block">
+                <div id="predictRecent" class="predict-last2"></div>
+                <p id="predictNote" class="predict-note hidden"></p>
               </div>
-              <div id="predictCycle" class="predict-cycle" aria-label="两小一大周期进度">
-                <span class="cycle-step done">小</span>
-                <span class="cycle-arrow">→</span>
-                <span class="cycle-step next">小</span>
-                <span class="cycle-arrow">→</span>
-                <span class="cycle-step big-target">大</span>
-              </div>
-              <div id="predictRecent" class="predict-last2"></div>
-              <p id="predictNote" class="predict-note hidden"></p>
             </div>
 
             <div class="kpi-grid">
@@ -156,7 +170,7 @@
           <!-- 中间主栏：抽卡流水 -->
           <div class="center-col">
             <div class="card history-card">
-              <div class="section-head section-head-wrap">
+              <div class="section-head section-head-wrap history-head">
                 <h2>抽卡流水 <span id="filteredCountBadge" class="count-pill">0</span></h2>
                 <div class="history-tools">
                   <input id="historySearch" class="search-input" type="search" placeholder="搜武将 / 卡包 / 备注…" aria-label="搜索记录" />

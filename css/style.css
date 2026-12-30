@@ -110,14 +110,19 @@ code {
   width: 42px;
   height: 42px;
   border-radius: var(--radius-md);
-  background: linear-gradient(145deg, #252015, #181c24);
+  background: #12151c;
   border: 1px solid var(--big-border);
-  color: var(--big-text);
-  font-size: 20px;
-  font-weight: 700;
+  overflow: hidden;
   display: grid;
   place-items: center;
   flex-shrink: 0;
+}
+
+.brand-emblem img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .brand-text h1 {
@@ -234,7 +239,26 @@ code {
   color: var(--text-main);
 }
 
-/* ===== Tab 栏 ===== */
+/* 桌面/手机专属显示开关 */
+.mob-only {
+  display: none;
+}
+
+.desk-only {
+  display: inline;
+}
+
+/* 记录视图容器（便于手机端用 flex order 重排优先级） */
+#view-records.active {
+  display: flex;
+  flex-direction: column;
+}
+
+.composer-extras {
+  display: block;
+}
+
+/* ===== 顶部 Tab ===== */
 .tabbar {
   display: flex;
   gap: var(--sp-2);
@@ -248,7 +272,7 @@ code {
 
 .tab-btn {
   flex: 1;
-  min-width: 108px;
+  min-width: 0;
   height: 36px;
   padding: 0 var(--sp-3);
   border: 0;
@@ -259,6 +283,7 @@ code {
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
@@ -1625,47 +1650,386 @@ code {
   }
 }
 
-@media (max-width: 560px) {
-  .app-shell {
-    padding: var(--sp-4) var(--sp-3) var(--sp-5);
+@media (max-width: 680px) {
+  .desk-only {
+    display: none;
   }
 
+  .mob-only {
+    display: inline-flex;
+  }
+
+  .app-shell {
+    padding: max(10px, env(safe-area-inset-top)) 12px max(24px, env(safe-area-inset-bottom));
+  }
+
+  /* 1. 极简顶栏：单行搞定 */
   .topbar {
-    flex-direction: column;
-    align-items: flex-start;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .brand {
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .brand-emblem {
+    width: 30px;
+    height: 30px;
+    font-size: 15px;
+    border-radius: 8px;
+  }
+
+  .brand-text h1 {
+    font-size: 16px;
+    white-space: nowrap;
+  }
+
+  .brand-sub {
+    display: none;
   }
 
   .topbar-actions {
-    width: 100%;
+    width: auto;
+    gap: 6px;
   }
 
   .topbar-actions .btn {
-    flex: 1;
+    flex: 0 0 auto;
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  /* 2. 单行标签栏 */
+  .tabbar {
+    margin-bottom: 10px;
+    padding: 3px;
+    gap: 3px;
+  }
+
+  .tab-btn {
+    height: 32px;
+    padding: 0 8px;
+    font-size: 12.5px;
+  }
+
+  /* 手机端用 display: contents 优雅重排优先级：预测 → 速记 → 4合1 KPI → 抽卡流水 → 分布 */
+  .records-workspace,
+  .side-left {
+    display: contents;
+  }
+
+  /* 3. 置顶横向「下一次预测」横幅（一眼看清结果 + 前两次） */
+  .predict-card {
+    order: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    border-radius: var(--radius-md);
+  }
+
+  .predict-main-block,
+  .predict-side-block {
+    min-width: 0;
+  }
+
+  .predict-head {
+    justify-content: flex-start;
+    margin-bottom: 4px;
+  }
+
+  .predict-title {
+    font-size: 11px;
+  }
+
+  .predict-result {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: 6px;
+    padding: 0;
+    margin-bottom: 6px;
+    background: transparent;
+  }
+
+  .predict-badge {
+    font-size: 22px;
+    padding: 2px 10px;
+    border-radius: 8px;
+    letter-spacing: 0.04em;
+  }
+
+  .predict-sub {
+    font-size: 11px;
+  }
+
+  .predict-cycle {
+    padding: 4px 6px;
+    margin-bottom: 0;
+    max-width: 148px;
+  }
+
+  .cycle-step {
+    width: 24px;
+    height: 19px;
+    font-size: 10.5px;
+  }
+
+  .predict-last2 {
+    gap: 5px;
+  }
+
+  .last2-row {
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    padding: 5px 8px;
+    gap: 6px;
+    font-size: 12px;
+  }
+
+  .last2-label {
+    font-size: 10.5px;
+  }
+
+  .predict-note {
+    margin-top: 4px;
+    font-size: 10px;
+  }
+
+  /* 4. 单行极简录入栏（日期/卡包/备注折叠进「选项」，隐藏试试芯片） */
+  .composer-card {
+    order: 2;
+    padding: 10px;
+    margin-bottom: 10px;
+    border-radius: var(--radius-md);
   }
 
   .composer-row {
-    flex-direction: column;
+    flex-direction: row;
+    gap: 6px;
+  }
+
+  .quick-input {
+    height: 38px;
+    font-size: 16px;
+    padding: 0 36px 0 10px;
+  }
+
+  .voice-btn {
+    width: 30px;
+    height: 30px;
+    right: 4px;
   }
 
   .composer-row .btn-primary {
+    width: auto;
+    height: 38px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .btn-more-meta {
+    height: 38px;
+    padding: 0 9px;
+    font-size: 12px;
+  }
+
+  .composer-extras {
+    display: none;
+  }
+
+  .composer-extras.is-open {
+    display: block;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+
+  .composer-meta {
+    margin-top: 0;
+    gap: 8px;
+  }
+
+  .meta-field {
     width: 100%;
+    justify-content: space-between;
+  }
+
+  .meta-field .meta-control {
+    flex: 1;
+    max-width: calc(100% - 40px);
+  }
+
+  .quick-hints {
+    display: none;
+  }
+
+  .live-preview {
+    margin-top: 8px;
+    padding: 8px 10px;
+  }
+
+  /* 5. 紧凑 4合1 KPI 横条 */
+  .kpi-grid {
+    order: 3;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .kpi-card {
+    padding: 8px 6px;
+    text-align: center;
+    align-items: center;
+    border-radius: 10px;
+    gap: 1px;
+  }
+
+  .kpi-label {
+    font-size: 10px;
+  }
+
+  .kpi-value {
+    font-size: 17px;
+  }
+
+  .kpi-denom {
+    font-size: 10px;
+  }
+
+  .kpi-sub,
+  .mini-progress {
+    display: none;
+  }
+
+  /* 6. 抽卡流水直达首屏，单行横向滑动筛选 + 极简卡片行 */
+  .center-col {
+    order: 4;
+    margin-bottom: 10px;
+  }
+
+  .history-card {
+    padding: 12px 10px;
+    border-radius: var(--radius-md);
+  }
+
+  .history-head {
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .history-head h2 {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  .history-tools {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .search-input {
+    width: 100%;
+    min-width: 0;
+    height: 30px;
+    font-size: 12px;
+    padding: 0 10px;
+  }
+
+  .chip-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+    margin-bottom: 8px;
+  }
+
+  .chip-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .filter-chip {
+    flex-shrink: 0;
+    height: 26px;
+    padding: 0 10px;
+    font-size: 11.5px;
+  }
+
+  .records-list {
+    gap: 6px;
   }
 
   .record-row {
     grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
     gap: 8px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    cursor: pointer;
   }
 
   .rec-date {
-    grid-column: 1 / -1;
+    display: none;
+  }
+
+  .rec-short-date {
+    font-size: 11px;
+    color: var(--text-dim);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rec-main {
+    gap: 2px;
+  }
+
+  .rec-hero-name {
+    font-size: 14px;
+  }
+
+  .rec-title-line {
+    gap: 5px;
+  }
+
+  .rec-title-line .faction-tag {
     font-size: 11px;
   }
 
+  .rec-title-line .meta-pill {
+    height: 18px;
+    padding: 0 5px;
+    font-size: 10px;
+  }
+
+  .rec-warning-line {
+    font-size: 10.5px;
+  }
+
   .rec-actions {
-    grid-column: 1 / -1;
-    justify-content: flex-end;
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
-    padding-top: 6px;
+    display: none;
+  }
+
+  .pity-badge {
+    height: 22px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+
+  /* 7. 阵营分布靠后放 */
+  .side-right {
+    order: 5;
+  }
+
+  .faction-grid {
+    grid-template-columns: repeat(2, 1fr);
   }
 
   .gf-grid {
@@ -1681,8 +2045,12 @@ code {
     grid-template-columns: 1fr;
   }
 
-  .search-input {
-    min-width: 0;
+  .gallery-toolbar .search-input {
     width: 100%;
+    min-width: 0;
+  }
+
+  .app-footer {
+    font-size: 11px;
   }
 }

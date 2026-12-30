@@ -132,6 +132,8 @@
     quickPack: document.getElementById('quickPack'),
     quickNote: document.getElementById('quickNote'),
     btnSubmitQuick: document.getElementById('btnSubmitQuick'),
+    btnToggleMeta: document.getElementById('btnToggleMeta'),
+    composerExtras: document.getElementById('composerExtras'),
     btnVoice: document.getElementById('btnVoice'),
     livePreview: document.getElementById('livePreview'),
 
@@ -455,6 +457,14 @@
   });
   el.btnSubmitQuick.addEventListener('click', submitQuickEntry);
 
+  if (el.btnToggleMeta && el.composerExtras) {
+    el.btnToggleMeta.addEventListener('click', () => {
+      const open = el.composerExtras.classList.toggle('is-open');
+      el.btnToggleMeta.setAttribute('aria-expanded', String(open));
+      el.btnToggleMeta.textContent = open ? '收起' : '选项';
+    });
+  }
+
   document.querySelectorAll('.hint-chip').forEach((chip) => {
     chip.addEventListener('click', () => {
       el.quickInput.value = chip.dataset.sample || '';
@@ -667,12 +677,14 @@
         const fm = h ? factionMeta(h.faction) : factionMeta('');
         const hasWarn = Boolean(rec.conflictWarning);
         const isSpec = isSpecialPack(rec);
+        const shortDate = rec.date && rec.date.length >= 10 ? rec.date.slice(5) : '早期';
         return `
           <div class="record-row ${hasWarn ? 'has-warning' : ''}" data-rec-id="${escapeHtml(rec.id)}">
             <div class="rec-date">${escapeHtml(formatDisplayDate(rec.date))}</div>
             <div class="rec-main">
               <div class="rec-title-line">
                 <span class="rec-hero-name">${escapeHtml(heroName)}</span>
+                <span class="rec-short-date mob-only">${escapeHtml(shortDate)}</span>
                 <span class="faction-tag"><i class="faction-dot" style="background:${fm.color}"></i>${escapeHtml(fm.name)}</span>
                 <span class="meta-pill">${escapeHtml(rec.pack || '名将/常规')}</span>
                 ${rec.note ? `<span class="meta-pill">${escapeHtml(rec.note)}</span>` : ''}
@@ -708,12 +720,19 @@
 
   el.recordsList.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-action][data-id]');
-    if (!btn) return;
-    const id = btn.dataset.id;
-    if (btn.dataset.action === 'edit') {
-      openEditModal(id);
-    } else if (btn.dataset.action === 'delete') {
-      deleteRecordWithUndo(id);
+    if (btn) {
+      const id = btn.dataset.id;
+      if (btn.dataset.action === 'edit') {
+        openEditModal(id);
+      } else if (btn.dataset.action === 'delete') {
+        deleteRecordWithUndo(id);
+      }
+      return;
+    }
+    // 手机端直接点整行打开编辑（弹窗内可删除）
+    if (window.matchMedia('(max-width: 680px)').matches) {
+      const row = e.target.closest('.record-row[data-rec-id]');
+      if (row) openEditModal(row.dataset.recId);
     }
   });
 
