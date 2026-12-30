@@ -788,11 +788,10 @@
               const cnt = stats.heroCounts.get(h.id) || 0;
               const cls = cnt > 0 ? `owned ${h.pity}` : '';
               return `
-                <button type="button" class="hero-tile ${cls}" data-quick-hero="${escapeHtml(h.id)}" title="点击快速记入 1 次「${escapeHtml(h.name)}」（${pityLabel(h.pity)}）">
+                <div class="hero-tile ${cls}" title="${escapeHtml(h.name)}（${escapeHtml(f.name)}·${pityLabel(h.pity)}）">
                   <span class="hero-tile-num">${escapeHtml(h.order || '')}</span>
                   <span>${escapeHtml(h.name)}</span>
-                  ${cnt > 0 ? `<span class="hero-tile-count">×${cnt}</span>` : ''}
-                </button>
+                </div>
               `;
             })
             .join('');
@@ -839,32 +838,6 @@
   el.gallerySearch.addEventListener('input', () => {
     gallerySearch = el.gallerySearch.value;
     renderGallery();
-  });
-
-  el.galleryContainer.addEventListener('click', (e) => {
-    const tile = e.target.closest('[data-quick-hero]');
-    if (!tile) return;
-    const h = heroById(tile.dataset.quickHero);
-    if (!h) return;
-    const rec = {
-      id: uid('rec'),
-      seq: state.nextSeq++,
-      date: formatTodayCN(),
-      pack: '名将/常规',
-      heroId: h.id,
-      note: '图鉴点录',
-      conflictWarning: '',
-      declaredPity: null,
-      createdAt: Date.now(),
-    };
-    state.records.push(rec);
-    saveState();
-    renderAll();
-    showToast(`已记录「${h.name}」→ ${pityLabel(h.pity)}`, () => {
-      state.records = state.records.filter((r) => r.id !== rec.id);
-      saveState();
-      renderAll();
-    });
   });
 
   // ==================== 批量导入备忘录 ====================
