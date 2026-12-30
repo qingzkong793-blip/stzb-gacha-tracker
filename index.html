@@ -359,7 +359,7 @@
   <div id="ioModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ioModalTitle">
     <div class="modal-box">
       <div class="modal-head">
-        <h3 id="ioModalTitle">数据备份、导出与恢复</h3>
+        <h3 id="ioModalTitle">数据备份、导出与初始化</h3>
         <button class="icon-btn" type="button" data-close-modal="ioModal" aria-label="关闭">✕</button>
       </div>
       <div class="modal-body io-grid">
@@ -380,9 +380,13 @@
           <strong>复制 Markdown 汇总</strong>
           <span>适合贴到微信/笔记/GitHub</span>
         </button>
-        <button id="btnResetAllData" class="io-tile io-tile-danger" type="button">
-          <strong>恢复初始备忘录数据</strong>
-          <span>重置为 25 条历史记录（请先备份）</span>
+        <button id="btnClearRecords" class="io-tile io-tile-danger" type="button">
+          <strong>清空记录（初始化为空白）</strong>
+          <span>保留 132 位图鉴，适合朋友开始记自己的抽卡（支持撤销）</span>
+        </button>
+        <button id="btnResetAllData" class="io-tile io-tile-subtle" type="button">
+          <strong>恢复预设初始数据（25 条）</strong>
+          <span>重置为内置的 25 条历史备忘录记录</span>
         </button>
       </div>
     </div>

@@ -205,6 +205,7 @@
     btnExportJSON: document.getElementById('btnExportJSON'),
     importJsonFile: document.getElementById('importJsonFile'),
     btnCopyMarkdown: document.getElementById('btnCopyMarkdown'),
+    btnClearRecords: document.getElementById('btnClearRecords'),
     btnResetAllData: document.getElementById('btnResetAllData'),
 
     toast: document.getElementById('toast'),
@@ -1313,6 +1314,31 @@
       downloadFile(`率土抽卡汇总_${formatTodayCN()}.md`, md, 'text/markdown;charset=utf-8');
       showToast('浏览器限制剪贴板，已改为下载 Markdown 文件');
     }
+  });
+
+  el.btnClearRecords.addEventListener('click', () => {
+    if (!state.records.length) {
+      closeModal('ioModal');
+      showToast('当前已经是空白记录了');
+      return;
+    }
+    if (!confirm(`确定清空全部 ${state.records.length} 条抽卡记录，初始化为空白账本吗？（132 位图鉴会保留）`)) {
+      return;
+    }
+    const prevRecords = clone(state.records);
+    const prevNextSeq = state.nextSeq;
+    state.records = [];
+    state.nextSeq = 1;
+    saveState();
+    renderAll();
+    closeModal('ioModal');
+    showToast(`已清空 ${prevRecords.length} 条记录，当前为空白账本`, () => {
+      state.records = prevRecords;
+      state.nextSeq = prevNextSeq;
+      saveState();
+      renderAll();
+      showToast('已撤销清空，记录已恢复');
+    });
   });
 
   el.btnResetAllData.addEventListener('click', () => {
