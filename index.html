@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>率土抽卡保底记录 · 四阵营大小保底速查与统计</title>
+  <meta name="description" content="《率土之滨》抽卡记录与大小保底自动判定工具，内置群雄/蜀汉/魏晋/东吴 132 位武将图鉴，支持自然语言录入、同名消歧、备忘录批量导入与 Excel CSV/JSON 导出。" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 顶部栏 -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-emblem" aria-hidden="true">率</div>
+        <div class="brand-text">
+          <h1>率土抽卡保底记录</h1>
+          <p id="poolSummaryText" class="brand-sub">内置 132 位图鉴 · 自动判定大小保底</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btnOpenPool" class="btn btn-ghost" type="button">卡池管理</button>
+        <button id="btnOpenIO" class="btn btn-ghost" type="button">导入 / 导出</button>
+      </div>
+    </header>
+
+    <!-- 主导航 -->
+    <nav class="tabbar" role="tablist" aria-label="功能视图">
+      <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="records">
+        记录与统计
+      </button>
+      <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="gallery">
+        四阵营图鉴
+      </button>
+      <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="batch">
+        批量导入备忘录
+      </button>
+    </nav>
+
+    <main>
+      <!-- ========== 视图 1：记录与统计 ========== -->
+      <section id="view-records" class="tab-panel active" role="tabpanel">
+        <!-- 快速录入卡 -->
+        <div class="card composer-card">
+          <div class="composer-row">
+            <div class="input-wrap">
+              <input
+                id="quickInput"
+                class="quick-input"
+                type="text"
+                autocomplete="off"
+                placeholder="输入抽到的武将，如：吕蒙 / 2个羊祜1周仓 / 我今天抽到了XP周瑜"
+                aria-label="输入抽到的武将"
+              />
+              <button id="btnVoice" class="icon-btn voice-btn" type="button" title="语音输入（需浏览器支持）" aria-label="语音输入">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                  <line x1="12" y1="19" x2="12" y2="22" />
+                </svg>
+              </button>
+            </div>
+            <button id="btnSubmitQuick" class="btn btn-primary" type="button">录入记录</button>
+          </div>
+
+          <div class="composer-meta">
+            <label class="meta-field">
+              <span class="meta-label">日期</span>
+              <input id="quickDate" class="meta-control" type="date" />
+            </label>
+            <label class="meta-field">
+              <span class="meta-label">卡包</span>
+              <select id="quickPack" class="meta-control">
+                <option value="">自动识别 / 名将常规</option>
+                <option value="金币">金币（特殊）</option>
+                <option value="征服卡包">征服卡包（特殊）</option>
+                <option value="活动卡包">活动卡包（特殊）</option>
+                <option value="天下卡包">天下卡包（特殊）</option>
+                <option value="割据卡包">割据卡包（特殊）</option>
+                <option value="乱世卡包">乱世卡包（特殊）</option>
+                <option value="周年庆包">周年庆包（特殊）</option>
+                <option value="赛季卡包">赛季卡包（特殊）</option>
+                <option value="EX卡包">EX卡包（特殊）</option>
+                <option value="限时卡包">限时卡包（特殊）</option>
+              </select>
+            </label>
+            <label class="meta-field meta-field-grow">
+              <span class="meta-label">备注</span>
+              <input id="quickNote" class="meta-control" type="text" placeholder="选填，如：免费 / 半价 / 金币" />
+            </label>
+          </div>
+
+          <!-- 实时解析预览条 -->
+          <div id="livePreview" class="live-preview hidden" aria-live="polite"></div>
+
+          <!-- 快捷示例 -->
+          <div class="quick-hints">
+            <span class="hint-label">试试：</span>
+            <button class="hint-chip" type="button" data-sample="吕蒙">吕蒙</button>
+            <button class="hint-chip" type="button" data-sample="卫瓘">卫瓘</button>
+            <button class="hint-chip" type="button" data-sample="袁绍">袁绍 (消歧)</button>
+            <button class="hint-chip" type="button" data-sample="XP周瑜">XP周瑜</button>
+            <button class="hint-chip" type="button" data-sample="2个羊祜1周仓">2个羊祜1周仓</button>
+          </div>
+        </div>
+
+        <!-- 三栏工作台：左(预测+紧凑KPI) / 中(抽卡列表) / 右(占比与阵营分布) -->
+        <div class="records-workspace">
+          <!-- 左侧栏：下一次抽卡预测 + 紧凑 KPI -->
+          <aside class="side-col side-left" aria-label="预测与核心统计">
+            <div id="predictCard" class="card predict-card">
+              <div class="predict-head">
+                <span class="predict-title">下一次预测</span>
+              </div>
+              <div id="predictResult" class="predict-result">
+                <span class="predict-badge pity-small">小保底</span>
+                <span class="predict-sub">连小 1 / 2</span>
+              </div>
+              <div id="predictCycle" class="predict-cycle" aria-label="两小一大周期进度">
+                <span class="cycle-step done">小</span>
+                <span class="cycle-arrow">→</span>
+                <span class="cycle-step next">小</span>
+                <span class="cycle-arrow">→</span>
+                <span class="cycle-step big-target">大</span>
+              </div>
+              <div id="predictRecent" class="predict-last2"></div>
+              <p id="predictNote" class="predict-note hidden"></p>
+            </div>
+
+            <div class="kpi-grid">
+              <div class="card kpi-card">
+                <span class="kpi-label">总抽卡数</span>
+                <div class="kpi-value" id="kpiTotal">0</div>
+                <span class="kpi-sub" id="kpiTotalSub">历史累计记录</span>
+              </div>
+              <div class="card kpi-card kpi-big">
+                <span class="kpi-label">大保底</span>
+                <div class="kpi-value" id="kpiBig">0</div>
+                <span class="kpi-sub" id="kpiBigRate">占比 0.0%</span>
+              </div>
+              <div class="card kpi-card kpi-small">
+                <span class="kpi-label">小保底</span>
+                <div class="kpi-value" id="kpiSmall">0</div>
+                <span class="kpi-sub" id="kpiSmallRate">占比 0.0%</span>
+              </div>
+              <div class="card kpi-card">
+                <span class="kpi-label">图鉴点亮</span>
+                <div class="kpi-value"><span id="kpiOwned">0</span><span class="kpi-denom" id="kpiPoolTotal"> / 132</span></div>
+                <div class="mini-progress" aria-hidden="true">
+                  <div id="kpiOwnedBar" class="mini-progress-fill" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+          </aside>
+
+          <!-- 中间主栏：抽卡流水 -->
+          <div class="center-col">
+            <div class="card history-card">
+              <div class="section-head section-head-wrap">
+                <h2>抽卡流水 <span id="filteredCountBadge" class="count-pill">0</span></h2>
+                <div class="history-tools">
+                  <input id="historySearch" class="search-input" type="search" placeholder="搜武将 / 卡包 / 备注…" aria-label="搜索记录" />
+                </div>
+              </div>
+
+              <div id="filterChips" class="chip-row" role="group" aria-label="筛选条件">
+                <button class="filter-chip active" type="button" data-filter="all">全部</button>
+                <button class="filter-chip" type="button" data-filter="big">仅大保底</button>
+                <button class="filter-chip" type="button" data-filter="small">仅小保底</button>
+                <button class="filter-chip" type="button" data-filter="qun">群雄</button>
+                <button class="filter-chip" type="button" data-filter="shu">蜀汉</button>
+                <button class="filter-chip" type="button" data-filter="wei">魏晋</button>
+                <button class="filter-chip" type="button" data-filter="wu">东吴</button>
+                <button class="filter-chip" type="button" data-filter="special">特殊卡包</button>
+                <button class="filter-chip" type="button" data-filter="warning">有冲突提醒</button>
+              </div>
+
+              <div id="recordsList" class="records-list"></div>
+            </div>
+          </div>
+
+          <!-- 右侧栏：保底占比与阵营分布 -->
+          <aside class="side-col side-right" aria-label="占比与阵营分布">
+            <div class="card breakdown-card">
+              <div class="section-head breakdown-head">
+                <h2>占比与阵营分布</h2>
+              </div>
+              <div class="ratio-legend">
+                <span class="legend-item"><i class="dot dot-big"></i>大保底 <strong id="legendBigPct">0%</strong></span>
+                <span class="legend-item"><i class="dot dot-small"></i>小保底 <strong id="legendSmallPct">0%</strong></span>
+              </div>
+              <div class="ratio-bar" aria-label="大保底与小保底比例条">
+                <div id="ratioBigBar" class="ratio-seg ratio-seg-big" style="width: 0%"></div>
+                <div id="ratioSmallBar" class="ratio-seg ratio-seg-small" style="width: 0%"></div>
+              </div>
+              <div id="factionGrid" class="faction-grid"></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ========== 视图 2：四阵营图鉴 ========== -->
+      <section id="view-gallery" class="tab-panel" role="tabpanel">
+        <div class="card gallery-toolbar">
+          <div class="chip-row" id="galleryFactionChips">
+            <button class="filter-chip active" type="button" data-gfaction="all">全部阵营</button>
+            <button class="filter-chip" type="button" data-gfaction="qun">群雄</button>
+            <button class="filter-chip" type="button" data-gfaction="shu">蜀汉</button>
+            <button class="filter-chip" type="button" data-gfaction="wei">魏晋</button>
+            <button class="filter-chip" type="button" data-gfaction="wu">东吴</button>
+          </div>
+          <div class="gallery-toolbar-right">
+            <select id="galleryOwnFilter" class="meta-control" aria-label="按拥有状态筛选">
+              <option value="all">全部状态</option>
+              <option value="owned">仅已抽到</option>
+              <option value="missing">仅未抽到</option>
+              <option value="big">仅大保底</option>
+              <option value="small">仅小保底</option>
+            </select>
+            <input id="gallerySearch" class="search-input" type="search" placeholder="查图鉴武将名…" aria-label="搜索图鉴" />
+          </div>
+        </div>
+        <p class="gallery-tip">提示：点击任意武将卡片可一键快速记入 1 条今日抽卡记录（带撤销）。</p>
+        <div id="galleryContainer" class="gallery-container"></div>
+      </section>
+
+      <!-- ========== 视图 3：批量导入备忘录 ========== -->
+      <section id="view-batch" class="tab-panel" role="tabpanel">
+        <div class="card batch-card">
+          <div class="section-head section-head-wrap">
+            <div>
+              <h2>批量导入备忘录文本</h2>
+              <p class="section-sub">支持直接粘贴手机备忘录，自动识别日期、卡包标签、数量（如「2个羊沽2个刘表1周仓」）和错别字别名。</p>
+            </div>
+            <div class="batch-head-actions">
+              <label class="meta-field">
+                <span class="meta-label">默认年份</span>
+                <input id="batchYear" class="meta-control year-input" type="number" min="2015" max="2035" value="2026" />
+              </label>
+              <button id="btnFillInitialMemo" class="btn btn-ghost btn-sm" type="button">填入初始备忘录</button>
+            </div>
+          </div>
+
+          <textarea
+            id="batchTextarea"
+            class="batch-textarea"
+            rows="9"
+            placeholder="例如：
+12月7号:魏关羽（大保底）
+12月16号:魏夏侯渊
+12月17号:吴孙坚，金币
+12月22号:卫瓘【活动卡包】"
+          ></textarea>
+
+          <div class="batch-actions">
+            <button id="btnBatchParse" class="btn btn-primary" type="button">解析预览</button>
+            <button id="btnBatchAppend" class="btn btn-outline" type="button" disabled>追加导入</button>
+            <button id="btnBatchReplace" class="btn btn-danger-outline" type="button" disabled>覆盖全部记录</button>
+          </div>
+
+          <div id="batchPreviewArea" class="batch-preview hidden"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span>数据默认保存在当前浏览器 <code>localStorage</code>，可随时导出 JSON / Excel CSV 备份。</span>
+    </footer>
+  </div>
+
+  <!-- ========== 弹窗：编辑记录 ========== -->
+  <div id="editModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="editModalTitle">编辑抽卡记录</h3>
+        <button class="icon-btn" type="button" data-close-modal="editModal" aria-label="关闭">✕</button>
+      </div>
+      <form id="editForm" class="modal-body">
+        <input id="editRecId" type="hidden" />
+        <label class="form-field">
+          <span>武将</span>
+          <select id="editHeroId" class="meta-control full-w" required></select>
+        </label>
+        <div class="form-row-2">
+          <label class="form-field">
+            <span>日期</span>
+            <input id="editDate" class="meta-control full-w" type="date" />
+          </label>
+          <label class="form-field">
+            <span>卡包</span>
+            <input id="editPack" class="meta-control full-w" type="text" placeholder="名将/常规" />
+          </label>
+        </div>
+        <label class="form-field">
+          <span>备注</span>
+          <input id="editNote" class="meta-control full-w" type="text" placeholder="选填，如：金币、半价" />
+        </label>
+        <div id="editWarningBox" class="inline-warning hidden"></div>
+        <div class="modal-foot">
+          <button id="btnDeleteInModal" class="btn btn-danger-outline" type="button">删除这条</button>
+          <div class="modal-foot-right">
+            <button class="btn btn-ghost" type="button" data-close-modal="editModal">取消</button>
+            <button class="btn btn-primary" type="submit">保存修改</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========== 弹窗：卡池管理 ========== -->
+  <div id="poolModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="poolModalTitle">
+    <div class="modal-box modal-lg">
+      <div class="modal-head">
+        <h3 id="poolModalTitle">自定义卡池图鉴</h3>
+        <button class="icon-btn" type="button" data-close-modal="poolModal" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="addHeroForm" class="add-hero-bar">
+          <input id="newHeroName" class="meta-control" type="text" placeholder="新武将名" required />
+          <select id="newHeroFaction" class="meta-control">
+            <option value="qun">群雄</option>
+            <option value="shu">蜀汉</option>
+            <option value="wei">魏晋</option>
+            <option value="wu">东吴</option>
+          </select>
+          <select id="newHeroPity" class="meta-control">
+            <option value="small">小保底</option>
+            <option value="big">大保底</option>
+          </select>
+          <input id="newHeroAliases" class="meta-control" type="text" placeholder="别名(逗号分隔)" />
+          <button class="btn btn-primary btn-sm" type="submit">新增武将</button>
+        </form>
+
+        <div class="pool-tools">
+          <input id="poolSearch" class="search-input" type="search" placeholder="搜索武将切换大小保底…" />
+          <button id="btnResetPool" class="btn btn-ghost btn-sm" type="button">恢复默认 132 位图鉴</button>
+        </div>
+
+        <div id="poolTableWrap" class="pool-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 弹窗：导入 / 导出 ========== -->
+  <div id="ioModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ioModalTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="ioModalTitle">数据备份、导出与恢复</h3>
+        <button class="icon-btn" type="button" data-close-modal="ioModal" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body io-grid">
+        <button id="btnExportCSV" class="io-tile" type="button">
+          <strong>导出 Excel CSV</strong>
+          <span>带 UTF-8 BOM，Excel 打开不乱码</span>
+        </button>
+        <button id="btnExportJSON" class="io-tile" type="button">
+          <strong>导出 JSON 备份</strong>
+          <span>含全部记录与自定义卡池</span>
+        </button>
+        <label class="io-tile io-tile-file">
+          <strong>导入 JSON 备份</strong>
+          <span>恢复之前导出的备份文件</span>
+          <input id="importJsonFile" type="file" accept=".json,application/json" hidden />
+        </label>
+        <button id="btnCopyMarkdown" class="io-tile" type="button">
+          <strong>复制 Markdown 汇总</strong>
+          <span>适合贴到微信/笔记/GitHub</span>
+        </button>
+        <button id="btnResetAllData" class="io-tile io-tile-danger" type="button">
+          <strong>恢复初始备忘录数据</strong>
+          <span>重置为 25 条历史记录（请先备份）</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 提示条 -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndoBtn" class="toast-undo hidden" type="button">撤销</button>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/parser.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
